@@ -14,10 +14,6 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden}
 #screen{position:fixed;inset:0;width:100%;height:100%;height:100dvh;background:#000}
 #screen:fullscreen{width:100vw;height:100vh}
 video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
-.actions{position:absolute;top:max(1rem,env(safe-area-inset-top));right:max(1rem,env(safe-area-inset-right));display:flex;gap:.5rem}
-button{min-height:44px;border:1px solid #ffffff40;border-radius:2rem;padding:.65rem 1rem;background:#181818cc;color:#fff;font:inherit;font-size:.875rem;cursor:pointer;touch-action:manipulation}
-button:hover{background:#383838}
-button:focus-visible{outline:3px solid white;outline-offset:3px}
 #message{position:absolute;left:1rem;right:1rem;bottom:max(4rem,env(safe-area-inset-bottom));margin:0;text-align:center;font-size:1rem;pointer-events:none;text-shadow:0 1px 5px #000}
 .no-script{position:absolute;top:1rem;left:1rem;font-size:1rem}
 </style>
@@ -29,24 +25,16 @@ button:focus-visible{outline:3px solid white;outline-offset:3px}
 <source src="./%E6%9F%B4%E7%94%B0%E7%90%86%E6%81%B5%E9%A2%A8%E3%81%AE%E6%86%A7%E6%86%AC.mp4" type="video/mp4">
 お使いのブラウザは動画の再生に対応していません。
 </video>
-<div class="actions">
-<button id="sound" type="button" hidden>音を出す</button>
-<button id="fullscreen" type="button">全画面</button>
-</div>
 <p id="message" role="status" aria-live="polite"></p>
 <noscript><p class="no-script">音声は動画の音量ボタンから有効にできます。</p></noscript>
 </main>
 <script>'use strict';
 const video = document.getElementById('video');
 const screen = document.getElementById('screen');
-const sound = document.getElementById('sound');
 const message = document.getElementById('message');
 let interacted = false;
 let autoplayBlocked = false;
 
-function updateSoundButton() {
-  sound.hidden = !video.muted;
-}
 function enterFullscreen() {
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
   try {
@@ -64,7 +52,6 @@ function playWithSound() {
   interacted = true;
   message.textContent = '';
   video.muted = false;
-  updateSoundButton();
   const result = video.play();
   enterFullscreen();
   if (result && result.then) result.then(() => {
@@ -74,30 +61,23 @@ function playWithSound() {
     message.textContent = '再生できませんでした。動画の再生ボタンをお試しください。';
   });
 }
-sound.addEventListener('click', playWithSound);
-document.getElementById('fullscreen').addEventListener('click', enterFullscreen);
 video.addEventListener('click', () => {
   if (autoplayBlocked && !video.error) playWithSound();
 });
-video.addEventListener('volumechange', updateSoundButton);
 video.addEventListener('playing', () => {
   autoplayBlocked = false;
   message.textContent = '';
-  updateSoundButton();
 });
 video.addEventListener('error', () => {
-  sound.hidden = true;
   message.textContent = '動画を読み込めませんでした。ページを再読み込みしてください。';
 });
 async function autoplay() {
   video.muted = false;
   try {
     await video.play();
-    updateSoundButton();
   } catch (_) {
     if (interacted || video.error) return;
     video.muted = true;
-    updateSoundButton();
     try {
       await video.play();
     } catch (_) {
